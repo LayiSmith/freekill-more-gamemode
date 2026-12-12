@@ -61,12 +61,11 @@ rule:addEffect(fk.GameOverJudge, {
 
       -- 发送一个选将页面，将武将技能添加到角色身上
 
-      local candidates_pool = room:getNGenerals(5)
-
       local req = Request:new(room.players, "AskForGeneral")
       req.timeout = room:getSettings("generalTimeout") or 15
 
       for _, p in ipairs(room.players) do
+        local candidates_pool = room:getNGenerals(5)
         req:setData(p, { candidates_pool, 1})
         req:setDefaultReply(p, { candidates_pool[1] })
       end
