@@ -9,7 +9,6 @@ local descStackingSkills = [[
 
 local stackingSkillsLogic = function ()
   local logic = GameLogic:subclass("stackingSkillsLogic")
-
   return logic
 end
 
