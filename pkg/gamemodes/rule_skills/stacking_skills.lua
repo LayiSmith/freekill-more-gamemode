@@ -129,9 +129,6 @@ rule:addEffect(fk.GameOverJudge, {
       end
 
 
-      -- 触发游戏开始时
-      local target = room.players[1]
-      room.logic:trigger(fk.GameStart, target, nil)
       -- 重新随机座次
       local players = table.simpleClone(room.players)
       room:shuffleTable(players)
@@ -143,16 +140,19 @@ rule:addEffect(fk.GameOverJudge, {
       })
       GameEvent.DrawInitial:create(draw_initial_data):exec()
 
-      -- 结束当前轮
-      local current_event = room.logic:getCurrentEvent()
-      -- 向上查找最近的轮次事件
-      local round_event = current_event:findParent(GameEvent.Round, true)
-      if round_event then
-        round_event:shutdown()
-      end
+      -- 触发游戏开始时
+      local target = room.players[1]
+      room.logic:trigger(fk.GameStart, target, nil)
+
+      -- 结束回合
+      room:endTurn()
     end)
-    -- 结束当前回合
-    room:endTurn()
+
+    -- 结束当前轮
+    local current_event = room.logic:getCurrentEvent()
+    -- 向上查找最近的轮次事件
+    local round_event = current_event:findParent(GameEvent.Round, true)
+    round_event:shutdown() -- 这行代码之后不执行
   end
 })
 
