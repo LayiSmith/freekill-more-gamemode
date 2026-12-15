@@ -60,50 +60,50 @@ rule:addEffect(fk.GamePrepared, {
   end
 })
 
+-- 监听游戏开始时，如果没有tag，就创建tag，否则tag++
+rule:addEffect(fk.GameStart, {
+  can_refresh = function (self, event, target, player, data)
+    return target == player
+  end,
+  on_refresh = function (self, event, target, player, data)
+    local room = player.room
+    if room:getTag("roundNum") == nil then
+      room:setTag("roundNum", 1)
+    else
+      player.room:setTag("roundNum", player.room:getTag("roundNum") +1)
+    end
+  end
+})
+
 
 
 --阵亡添加武将
 rule:addEffect(fk.GameOverJudge, {
   can_refresh = function(self, event, target, player, data)
-    -- 判断是否达到指定场次数
-    if player.room:getTag("roundNum") == nil then
-      player.room:setTag("roundNum", 1)
+    local room = player.room
+
+    if target == player then
+      -- 是否有休整
+      if player.rest < 1 then
+        -- 判断是否达到指定场次数
+        if room:getTag("roundNum") < room:getSettings("roundNum") then
+          return true
+        end
+      end
     end
-    return target == player and player.rest <= 0 and player.room:getTag("roundNum") < player.room:getSettings("roundNum")
+
+    return false
   end,
   on_refresh = function(self, event, target, player, data)
     local room = Fk:currentRoom()
     room:setTag("SkipGameRule", true)
 
-    player.room:setTag("roundNum", player.room:getTag("roundNum") +1)
-
     local current = room.logic:getCurrentEvent()
     local last_event = current:findParent(GameEvent.Turn, true) or current
 
-    last_event:addCleaner(function()
+    -- last_event:addCleaner(function()
 
-      -- 发送一个选将页面，将选择的武将添加到player.tag["generals"]上
-
-      local req = Request:new(room.players, "AskForGeneral")
-      req.timeout = room:getSettings("generalTimeout") or 15
-
-      for _, p in ipairs(room.players) do
-        local candidates_pool = room:getNGenerals(5)
-        req:setData(p, { candidates_pool, 1})
-        req:setDefaultReply(p, { candidates_pool[1] })
-      end
-
-      req:ask()
-
-      for _, p in ipairs(room.players) do
-        local chosen = req:getResult(p)[1]
-        -- 将获得的武将名添加到tag中，如果你忘了，去看看上面监听游戏准备时那块吧
-        table.insert(p.tag["generals"], chosen)
-      end
-
-
-
-      -- 令每名角色失去技能，重置角色，再根据tag获得技能
+      -- 令每名角色失去技能，重置角色，选择技能并加到tag中，再根据tag获得技能
       for _, p in ipairs(room.players) do
         local skills = p:getSkillNameList()
         local skill_str = "-" .. (table.concat(skills, "|-"))
@@ -115,7 +115,26 @@ rule:addEffect(fk.GameOverJudge, {
         resetStatus(p)
       end
 
-      
+      -- 发送一个选将页面，将选择的武将添加到player.tag["generals"]上
+
+      local req = Request:new(room.players, "AskForGeneral")
+      req.timeout = room:getSettings("generalTimeout") or 15
+
+      for _, p in ipairs(room.players) do
+        local candidatesPool = room:getNGenerals(5)
+        req:setData(p, { candidatesPool, 1})
+        req:setDefaultReply(p, { candidatesPool[1] })
+      end
+
+      req:ask()
+
+      for _, p in ipairs(room.players) do
+        local chosen = req:getResult(p)[1]
+        -- 将获得的武将名添加到tag中，如果你忘了，去看看上面监听游戏准备时那块吧
+        table.insert(p.tag["generals"], chosen)
+      end
+
+
       -- 再获得技能
       for _, p in ipairs(room.players) do
         local skills = {}
@@ -127,7 +146,6 @@ rule:addEffect(fk.GameOverJudge, {
         local skill_str = table.concat(skills, "|")
         room:handleAddLoseSkills(p, skill_str, nil, false)
       end
-
 
       -- 重新随机座次
       local players = table.simpleClone(room.players)
@@ -144,15 +162,14 @@ rule:addEffect(fk.GameOverJudge, {
       local target = room.players[1]
       room.logic:trigger(fk.GameStart, target, nil)
 
-      -- 结束回合
-      room:endTurn()
-    end)
+      room:setTag("SkipGameRule", false)
 
-    -- 结束当前轮
-    local current_event = room.logic:getCurrentEvent()
-    -- 向上查找最近的轮次事件
-    local round_event = current_event:findParent(GameEvent.Round, true)
-    round_event:shutdown() -- 这行代码之后不执行
+      -- 结束当前轮
+      local current_event = room.logic:getCurrentEvent()
+      -- 向上查找最近的轮次事件
+      local round_event = current_event:findParent(GameEvent.Round, true)
+      round_event:shutdown() -- 这行代码之后不执行
+    -- end)
   end
 })
 

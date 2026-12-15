@@ -9,6 +9,33 @@ local descStackingSkills = [[
 
 local stackingSkillsLogic = function ()
   local logic = GameLogic:subclass("stackingSkillsLogic")
+
+  -- 重写选将方法
+  function logic:chooseGenerals()
+    local room = self.room
+
+    local lord = room:getLord() --[[@as ServerPlayer]]
+    room:setCurrent(lord)
+
+    local req = Request:new(room.players, "AskForGeneral")
+    req.timeout = room:getSettings("generalTimeout") or 15
+
+    for _, p in ipairs(room.players) do
+      local candidatesPool = room:getNGenerals(room:getSettings("generalNum") or 5)
+      req:setData(p, { candidatesPool, 1})
+      req:setDefaultReply(p, { candidatesPool[1] })
+    end
+
+    req:ask()
+
+    -- 设置武将
+    for _, p in ipairs(room.players) do
+      local chosen = req:getResult(p)[1]
+      room:setPlayerGeneral(p, chosen, true, true)
+    end
+
+  end
+  
   return logic
 end
 
