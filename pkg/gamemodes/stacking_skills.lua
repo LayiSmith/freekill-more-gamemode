@@ -52,15 +52,33 @@ local stackingSkills = fk.CreateGameMode{
 }
 
 local W = require "ui_emu.preferences"
+
 stackingSkills.ui_settings = {
   W.PreferenceGroup {
     title = "game_rule",
 
+    -- 设置多少场后结束游戏
     W.SpinRow {
     _settingsKey = "roundNum",
     title = "round_num",
-    from = 0,
-    to = 999,
+    from = 1,
+    to = 999
+    },
+
+    -- 设置每次叠加的选将数目
+    W.SpinRow {
+      _settingsKey = "generalDisplayNum",
+      title = "general_display_num",
+      from = 1,
+      to = 50
+    },
+
+    -- 设置每次叠加多少个武将
+    W.SpinRow {
+      _settingsKey = "generalDrawNum",
+      title = "general_draw_num",
+      from = 1,
+      to = 50
     }
   }
 }
@@ -70,6 +88,9 @@ Fk:loadTranslationTable{
   [":stackingSkills"] = descStackingSkills,
   ["game_rule"] = "游戏规则",
   ["round_num"] = "多少场对局后结束游戏",
+  ["general_display_num"] = "每次叠加的选将数目",
+  ["general_draw_num"] = "每次叠加多少张武将，不要超过选将数目"
+
 }
 
 return stackingSkills
