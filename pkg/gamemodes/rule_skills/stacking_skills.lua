@@ -37,21 +37,24 @@ local resetStatus = function(player)
   -- 解除横置
   room:setPlayerProperty(player, "chained", false)
 
-  -- 不放心，再弃一遍
+  -- 翻回正面
+  room:setPlayerProperty(player, "faceup", true)
+
+  -- 不放心，再弃一遍所有牌
   player:throwAllCards()
 end
 
-
--- 令player获得其.tag["generals"]里的技能
+-- 令player获得其.tag["generals"]里的技能，并重置技能
 local addSkill = function (player)
   local room = player.room
-  local skills = {}
+  local skillNameList = {}
   for _, g in ipairs(player.tag["generals"]) do
     for _, skillName in ipairs(Fk.generals[g]:getSkillNameList()) do
-      table.insert(skills, skillName)
+      table.insert(skillNameList, skillName)
+      player:clearSkillHistory(skillName, Player.HistoryGame)
     end
   end
-  local skill_str = table.concat(skills, "|")
+  local skill_str = table.concat(skillNameList, "|")
   room:handleAddLoseSkills(player, skill_str, nil, false)
 end
 
@@ -98,21 +101,19 @@ rule:addEffect(fk.GameOverJudge, {
     local room = player.room
 
     if target == player then
-      -- 是否有休整
-      if player.rest < 1 then
-        -- 判断是否达到指定场次数
-        if room:getTag("roundNum") < room:getSettings("roundNum") then
-          return true
-        end
+      -- 判断是否达到指定场次数
+      if room:getTag("roundNum") < room:getSettings("roundNum") then
+        return true
       end
     end
-
     return false
   end,
 
   on_refresh = function(self, event, target, player, data)
     local room = Fk:currentRoom()
     room:setTag("SkipGameRule", true)
+    -- 判断休整
+    if player.rest > 0 then return end
 
     local current = room.logic:getCurrentEvent()
     local last_event = current:findParent(GameEvent.Turn, true) or current
