@@ -10,7 +10,7 @@ local resetStatus = function(player)
   local room = player.room
   local generalData = Fk.generals[player.general]
 
-  -- 令所有角色取消休整
+  -- 取消休整
   room:setPlayerRest(player, 0)
 
   -- 弃置所有牌
@@ -21,28 +21,23 @@ local resetStatus = function(player)
     room:revivePlayer(player, false)
   end
 
-  -- 重置体力上限
+  -- 重置体力上限，体力和护甲
   room:setPlayerProperty(player, "maxHp", generalData.maxHp)
-
-  -- 重置体力
   room:setPlayerProperty(player, "hp", generalData.hp)
-
-  -- 重置护甲
   room:setPlayerProperty(player, "shield", generalData.shield or 0)
 
   -- 恢复区域
   room:resumePlayerArea(player, player.equipSlots)
   room:resumePlayerArea(player, player.JudgeSlot)
 
-  -- 解除横置
+  -- 复原武将牌
   room:setPlayerProperty(player, "chained", false)
-
-  -- 翻回正面
   room:setPlayerProperty(player, "faceup", true)
 
   -- 不放心，再弃一遍所有牌
   player:throwAllCards()
 end
+
 
 -- 令player获得其.tag["generals"]里的技能，并重置技能
 local addSkill = function (player)
@@ -84,13 +79,21 @@ rule:addEffect(fk.GamePrepared, {
 })
 
 
--- 监听游戏开始时，roundNum++
+-- 监听游戏开始时
 rule:addEffect(fk.GameStart, {
   can_refresh = function (self, event, target, player, data)
     return target == player
   end,
   on_refresh = function (self, event, target, player, data)
-    player.room:setTag("roundNum", player.room:getTag("roundNum") +1)
+    local room = player.room
+    -- roundNum++
+    room:setTag("roundNum", room:getTag("roundNum") +1)
+
+    -- 设置一个武将列表横幅
+    for _, p in ipairs(room.players) do
+      local pName = tostring(p):gsub("[<>]", ""):match("^%s*(%S+)")
+      room:setBanner(string.format(Fk:translate("@&player_generals"), pName), p.tag["generals"])
+    end
   end
 })
 
@@ -173,6 +176,12 @@ rule:addEffect(fk.GameOverJudge, {
         addSkill(p)
       end
 
+      for _, p in ipairs(room.players) do
+        room:broadcastProperty(p, "role")
+        room:broadcastProperty(p, "general")
+        room:broadcastProperty(p, "kingdom")
+      end
+
       -- 摸初始手牌
       local draw_initial_data = DrawInitialData:new({
         who = room.players,
@@ -197,6 +206,7 @@ rule:addEffect(fk.GameOverJudge, {
 
 Fk:loadTranslationTable {
   ["#my_seat_prompt"] = "你是 %d 号位，请准备",
+  ["@&player_generals"] = "@& %s 武将牌:",
 }
 
 return rule
