@@ -89,10 +89,9 @@ rule:addEffect(fk.GameStart, {
     -- roundNum++
     room:setTag("roundNum", room:getTag("roundNum") +1)
 
-    -- 设置一个武将列表横幅
+    -- 设置武将列表横幅
     for _, p in ipairs(room.players) do
-      local pName = tostring(p):gsub("[<>]", ""):match("^%s*(%S+)")
-      room:setBanner(string.format(Fk:translate("@&player_generals"), pName), p.tag["generals"])
+      room:setBanner(string.format(Fk:translate("@&player_generals"), p.seat), p.tag["generals"])
     end
   end
 })
@@ -206,7 +205,7 @@ rule:addEffect(fk.GameOverJudge, {
 
 Fk:loadTranslationTable {
   ["#my_seat_prompt"] = "你是 %d 号位，请准备",
-  ["@&player_generals"] = "@& %s 武将牌:",
+  ["@&player_generals"] = "@&  %d 号位武将牌:",
 }
 
 return rule
