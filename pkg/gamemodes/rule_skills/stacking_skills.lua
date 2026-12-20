@@ -39,14 +39,20 @@ local resetStatus = function(player)
 end
 
 
--- 令player获得其.tag["generals"]里的技能，并重置技能
+-- 令player获得其.tag["generals"]里的技能，并重置武将和技能
 local addSkill = function (player)
   local room = player.room
   local skillNameList = {}
+  -- 清除副将
+  if player.deputyGeneral then
+    room:setPlayerProperty(player, "deputyGeneral", "")
+  end
+  -- 获得技能
   for _, g in ipairs(player.tag["generals"]) do
     for _, skillName in ipairs(Fk.generals[g]:getSkillNameList()) do
       table.insert(skillNameList, skillName)
       player:clearSkillHistory(skillName, Player.HistoryGame)
+      room:validateSkill(player, skillName, false, false)
     end
   end
   local skill_str = table.concat(skillNameList, "|")
@@ -132,6 +138,17 @@ rule:addEffect(fk.GameOverJudge, {
       -- 重置所有玩家的状态
       for _, p in ipairs(room.players) do
         resetStatus(p)
+      end
+
+      -- 重置mark
+      for _, p in ipairs(room.players) do
+        p.mark = {}
+      end
+      for _, d in ipairs(Fk.cards) do
+        d.mark = {}
+      end
+      for _, p in ipairs(room.players) do
+        room:broadcastProperty(p, "mark")
       end
 
       -- 重新随机座次
