@@ -60,6 +60,14 @@ local addSkill = function (player)
 end
 
 
+-- 设置上方横幅
+local setShowPlayerGeneralList = function (room)
+  for _, p in ipairs(room.players) do
+    room:setBanner(string.format(Fk:translate("@&player_generals"), p.seat), p.tag["generals"])
+    end
+end
+
+
 -- 监听游戏准备时，为每名玩家添加一个Tag，表示其拥有的所有武将
 rule:addEffect(fk.GamePrepared, {
   can_refresh = function (self, event, target, player, data)
@@ -94,11 +102,7 @@ rule:addEffect(fk.GameStart, {
     local room = player.room
     -- roundNum++
     room:setTag("roundNum", room:getTag("roundNum") +1)
-
-    -- 设置武将列表横幅
-    for _, p in ipairs(room.players) do
-      room:setBanner(string.format(Fk:translate("@&player_generals"), p.seat), p.tag["generals"])
-    end
+    setShowPlayerGeneralList(room)
   end
 })
 
@@ -155,6 +159,8 @@ rule:addEffect(fk.GameOverJudge, {
       local players = table.simpleClone(room.players)
       room:shuffleTable(players)
       room:arrangeSeats(players)
+      
+      setShowPlayerGeneralList(room)
 
       -- 发送一个选将页面，将选择的武将添加到player.tag["generals"]上
 
@@ -223,6 +229,7 @@ rule:addEffect(fk.GameOverJudge, {
 Fk:loadTranslationTable {
   ["#my_seat_prompt"] = "你是 %d 号位，请准备",
   ["@&player_generals"] = "@&  %d 号位武将牌:",
+  ["@you_are_seat"] = "@你是 %d 号位"
 }
 
 return rule
